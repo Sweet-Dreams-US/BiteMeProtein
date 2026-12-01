@@ -75,13 +75,9 @@ function DottedRow({ name, price }: { name: string; price: string }) {
   );
 }
 
-function PillHeading({ children, tone = "pink" }: { children: React.ReactNode; tone?: "pink" | "moma" }) {
+function PillHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h3
-      className={`font-fun text-2xl md:text-4xl text-center rounded-full px-8 py-3 mx-auto w-fit ${
-        tone === "pink" ? "bg-bitepink-light text-dark" : "bg-golden-light text-burgundy"
-      }`}
-    >
+    <h3 className="font-fun text-2xl md:text-4xl text-center rounded-full px-8 py-3 mx-auto w-fit bg-bitepink-light text-dark">
       {children}
     </h3>
   );
@@ -93,12 +89,10 @@ function PillHeading({ children, tone = "pink" }: { children: React.ReactNode; t
 
 function PieCard({
   item,
-  tone,
   inCart,
   onAdd,
 }: {
   item: MenuItem;
-  tone: "pink" | "moma";
   inCart: number;
   onAdd: (line: PieOrderLine) => void;
 }) {
@@ -106,10 +100,8 @@ function PieCard({
   const [qty, setQty] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const selected = item.sizes.find((s) => s.label === size) ?? item.sizes[0];
-  const accent = tone === "pink" ? "bg-bitepink hover:bg-bitepink-dark" : "bg-burgundy hover:bg-burgundy-dark";
-  const accentText = tone === "pink" ? "text-bitepink-dark" : "text-burgundy";
-  const pillOn = tone === "pink" ? "bg-bitepink text-white border-bitepink" : "bg-burgundy text-white border-burgundy";
-  const pillOff = tone === "pink" ? "border-bitepink-light text-dark hover:border-bitepink" : "border-golden-dark/50 text-dark hover:border-burgundy";
+  const pillOn = "bg-bitepink text-white border-bitepink";
+  const pillOff = "border-bitepink-light text-dark hover:border-bitepink";
 
   function add() {
     onAdd({ id: item.id, size: selected.label, qty });
@@ -119,10 +111,10 @@ function PieCard({
   }
 
   return (
-    <div className={`bg-white rounded-3xl p-5 md:p-6 flex flex-col border ${tone === "pink" ? "border-bitepink-light/70" : "border-golden-dark/30"} shadow-sm`}>
+    <div className="bg-white rounded-3xl p-5 md:p-6 flex flex-col border border-bitepink-light/70 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <h4 className="font-bold text-dark uppercase tracking-wide text-base md:text-lg leading-snug">{item.name}</h4>
-        <span className={`font-bold whitespace-nowrap ${accentText}`}>{money(selected.price)}</span>
+        <span className="font-bold whitespace-nowrap text-bitepink-dark">{money(selected.price)}</span>
       </div>
 
       {item.tags && (
@@ -160,12 +152,12 @@ function PieCard({
 
         <div className="flex items-center justify-between gap-3">
           <Stepper value={qty} min={1} onChange={setQty} label={item.name} />
-          <button type="button" onClick={add} className={`${accent} text-white font-bold rounded-full px-5 py-2.5 text-sm transition-colors`}>
+          <button type="button" onClick={add} className="bg-bitepink hover:bg-bitepink-dark text-white font-bold rounded-full px-5 py-2.5 text-sm transition-colors">
             {justAdded ? "Added ✓" : "Add to order"}
           </button>
         </div>
 
-        {inCart > 0 && <p className={`text-xs font-semibold ${accentText}`}>{inCart} in your order</p>}
+        {inCart > 0 && <p className="text-xs font-semibold text-bitepink-dark">{inCart} in your order</p>}
       </div>
     </div>
   );
@@ -173,24 +165,22 @@ function PieCard({
 
 function CategoryBlock({
   category,
-  tone,
   countFor,
   onAdd,
 }: {
   category: MenuCategory;
-  tone: "pink" | "moma";
   countFor: (id: string) => number;
   onAdd: (line: PieOrderLine) => void;
 }) {
   return (
     <div className="mt-14 first:mt-0">
       <ScrollReveal>
-        <PillHeading tone={tone}>{category.title}</PillHeading>
+        <PillHeading>{category.title}</PillHeading>
         {category.blurb && <p className="text-center text-dark/60 mt-3">{category.blurb}</p>}
       </ScrollReveal>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-8">
         {category.items.map((item) => (
-          <PieCard key={item.id} item={item} tone={tone} inCart={countFor(item.id)} onAdd={onAdd} />
+          <PieCard key={item.id} item={item} inCart={countFor(item.id)} onAdd={onAdd} />
         ))}
       </div>
     </div>
@@ -343,8 +333,6 @@ export default function PreorderBuilder() {
     setDone(null);
   }
 
-  const biteMeCategories = MENU.filter((c) => c.line === "bite-me");
-  const momaCategories = MENU.filter((c) => c.line === "moma");
   const hasPickupWindows = THANKSGIVING_INFO.pickupWindows.length > 0;
 
   return (
@@ -355,7 +343,6 @@ export default function PreorderBuilder() {
           {[
             ["#pies", "🥧 Pies & Treats"],
             ["#bites", "🍂 Pretty Little Bites"],
-            ["#classics", "⭐ Mo&Ma Classics"],
             ["#your-preorder", "🦃 Your Preorder"],
           ].map(([href, label]) => (
             <a key={href} href={href} className="whitespace-nowrap rounded-full bg-bitepink-pale text-bitepink-dark px-4 py-1.5 hover:bg-bitepink hover:text-white transition-colors">
@@ -373,8 +360,8 @@ export default function PreorderBuilder() {
             <h2 className="font-fun text-bitepink-dark text-4xl md:text-6xl text-center mb-3">Pies, tarts &amp; treats</h2>
             <p className="text-center text-dark/60 max-w-xl mx-auto mb-14">Pick a pie, choose your size, and add it to your order.</p>
           </ScrollReveal>
-          {biteMeCategories.map((c) => (
-            <CategoryBlock key={c.id} category={c} tone="pink" countFor={pieCount} onAdd={addPie} />
+          {MENU.map((c) => (
+            <CategoryBlock key={c.id} category={c} countFor={pieCount} onAdd={addPie} />
           ))}
         </div>
       </section>
@@ -494,22 +481,6 @@ export default function PreorderBuilder() {
       </section>
 
       <div className="dots-pink" aria-hidden />
-
-      {/* ============ MO&MA CLASSICS ============ */}
-      <section id="classics" className="scroll-mt-36 py-16 md:py-24 bg-cream">
-        <div className="max-w-6xl mx-auto px-6 lg:px-8">
-          <ScrollReveal>
-            <p className="stamp text-burgundy mb-4 block w-fit mx-auto">From the Mo&amp;Ma kitchen</p>
-            <h2 className="font-fun text-burgundy text-4xl md:text-6xl text-center mb-3">Mo&amp;Ma Classics</h2>
-            <p className="text-center text-dark/60 max-w-xl mx-auto mb-14">
-              The original Mo&amp;Ma bakery favorites. These are separate from the Bite Me pies and treats above, but you can order them in the same preorder.
-            </p>
-          </ScrollReveal>
-          {momaCategories.map((c) => (
-            <CategoryBlock key={c.id} category={{ ...c, blurb: undefined }} tone="moma" countFor={pieCount} onAdd={addPie} />
-          ))}
-        </div>
-      </section>
 
       {/* ============ YOUR PREORDER ============ */}
       <section id="your-preorder" ref={formRef} className="scroll-mt-28 py-16 md:py-24 bg-gradient-to-b from-bitepink-pale to-bitepink-blush">
