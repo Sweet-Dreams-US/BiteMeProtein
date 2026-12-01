@@ -36,7 +36,6 @@ export const THANKSGIVING_INFO = {
 // Menu
 // ---------------------------------------------------------------------------
 
-export type MenuLine = "bite-me" | "moma";
 export type DietTag = "Keto" | "Vegan" | "Gluten-free" | "Sugar-free";
 
 export interface PieSize {
@@ -56,8 +55,6 @@ export interface MenuItem {
 export interface MenuCategory {
   id: string;
   title: string;
-  /** Which bakery the category belongs to — Mo&Ma Classics are kept apart. */
-  line: MenuLine;
   blurb?: string;
   items: MenuItem[];
 }
@@ -69,7 +66,6 @@ export const MENU: MenuCategory[] = [
   {
     id: "protein-pies",
     title: "Protein Pies & Tarts",
-    line: "bite-me",
     items: [
       { id: "apple-bottom-pie", name: "Apple Bottom Pie", description: "Rose-arranged apples finished with a glossy maple glaze", sizes: [TWELVE(65)] },
       { id: "sweet-potato-fluff-pie", name: "Sweet Potato Fluff Pie", description: "Maple sweet potato filling topped with toasted meringue", sizes: [TWELVE(65)] },
@@ -86,7 +82,6 @@ export const MENU: MenuCategory[] = [
   {
     id: "keto-cuties",
     title: "Keto Cuties",
-    line: "bite-me",
     items: [
       { id: "little-miss-keto", name: "Little Miss Keto", description: "Flourless chocolate cake finished with silky ganache", sizes: [TEN(65)], tags: ["Keto"] },
       { id: "silky-little-secret", name: "Silky Little Secret", description: "A smooth, rich chocolate silk pie", sizes: [TEN(65)], tags: ["Keto"] },
@@ -97,7 +92,6 @@ export const MENU: MenuCategory[] = [
   {
     id: "vegan-collection",
     title: "Vegan Collection",
-    line: "bite-me",
     items: [
       { id: "dark-side-of-the-bite", name: "Dark Side of the Bite", description: "Rich vegan dark-chocolate truffle pie with silky ganache", sizes: [TEN(65)], tags: ["Vegan"] },
       { id: "sweater-weather-tart", name: "Sweater Weather Tart", description: "Maple-vanilla plant cream with apples, pears, and cranberries", sizes: [TEN(65)], tags: ["Vegan"] },
@@ -106,7 +100,6 @@ export const MENU: MenuCategory[] = [
   {
     id: "specialty",
     title: "Specialty Pies & Cheesecakes",
-    line: "bite-me",
     items: [
       { id: "gf-sf-chocolate-pie", name: "GF & Sugar-Free Chocolate Pie", sizes: [TEN(60)], tags: ["Gluten-free", "Sugar-free"] },
       { id: "gf-sf-key-lime-pie", name: "GF & Sugar-Free Key Lime Pie", sizes: [TEN(60)], tags: ["Gluten-free", "Sugar-free"] },
@@ -116,7 +109,6 @@ export const MENU: MenuCategory[] = [
   {
     id: "gluten-free-pies",
     title: "Gluten-Free Pies",
-    line: "bite-me",
     items: [
       { id: "gf-pumpkin-pie", name: "Gluten-Free Pumpkin Pie", sizes: [TWELVE(60)], tags: ["Gluten-free"] },
       { id: "gf-banana-cream-pie", name: "Gluten-Free Banana Cream Pie", sizes: [TWELVE(60)], tags: ["Gluten-free"] },
@@ -128,23 +120,9 @@ export const MENU: MenuCategory[] = [
   {
     id: "banana-bread",
     title: "Banana Bread Loaves",
-    line: "bite-me",
     items: [
       { id: "choc-chip-banana-bread", name: "Chocolate Chip Banana Bread", description: "Soft classic banana bread with chocolate chips", sizes: [{ label: "Loaf", price: 25 }] },
       { id: "raspberry-choc-chip-banana-bread", name: "Raspberry Chocolate Chip Banana Bread", description: "Banana bread with raspberries and chocolate chips", sizes: [{ label: "Loaf", price: 25 }] },
-    ],
-  },
-  {
-    id: "classics",
-    title: "The Classics",
-    line: "moma",
-    blurb: "The original Mo&Ma bakery favorites.",
-    items: [
-      { id: "classic-pumpkin-pie", name: "Pumpkin Pie", sizes: [TEN(45), TWELVE(50)] },
-      { id: "classic-banana-cream-pie", name: "Banana Cream Pie", sizes: [TEN(45), TWELVE(50)] },
-      { id: "classic-banofee-pie", name: "Banofee Pie", sizes: [TEN(45), TWELVE(50)] },
-      { id: "classic-key-lime-pie", name: "Key Lime Pie", sizes: [TEN(45), TWELVE(50)] },
-      { id: "classic-apple-pie", name: "Apple Pie", sizes: [TEN(45), TWELVE(50)] },
     ],
   },
 ];

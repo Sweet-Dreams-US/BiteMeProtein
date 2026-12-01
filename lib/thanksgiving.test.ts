@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { BITES, MENU, priceCart } from "./thanksgiving";
+import { BITES, priceCart } from "./thanksgiving";
 
 describe("priceCart", () => {
   it("prices pies by size and quantity", () => {
-    const r = priceCart({ pies: [{ id: "cinna-bite-me", size: '12"', qty: 2 }, { id: "classic-apple-pie", size: '10"', qty: 1 }], boxes: [], bites: [] });
-    expect(r.ok && r.cart.total).toBe(60 * 2 + 45);
+    const r = priceCart({ pies: [{ id: "cinna-bite-me", size: '12"', qty: 2 }, { id: "apple-bottom-pie", size: '12"', qty: 1 }], boxes: [], bites: [] });
+    expect(r.ok && r.cart.total).toBe(60 * 2 + 65);
     expect(r.ok && r.cart.itemCount).toBe(3);
   });
 
@@ -31,8 +31,7 @@ describe("priceCart", () => {
     expect(priceCart({ pies: [{ id: "cinna-bite-me", size: '10"', qty: 0 }], boxes: [], bites: [] }).ok).toBe(false);
   });
 
-  it("keeps Mo&Ma Classics in their own category", () => {
-    expect(MENU.filter((c) => c.line === "moma").map((c) => c.id)).toEqual(["classics"]);
+  it("only lets $5 bites into a Gobble Box", () => {
     expect(BITES.filter((b) => b.inBox).every((b) => b.price === 5)).toBe(true);
   });
 });
