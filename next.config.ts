@@ -58,6 +58,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Thanksgiving preorders are closed for the season. The page code is kept
+  // for next year: update lib/thanksgiving.ts, delete this redirect, and put
+  // <ThanksgivingBanner /> back on the home and shop pages.
+  async redirects() {
+    return [{ source: "/thanksgiving", destination: "/shop", permanent: false }];
+  },
   // Immutable caching for the hero loop video + poster. Vercel's default
   // for /public files is `public, max-age=0, must-revalidate`, which
   // forces a conditional GET each visit. Pinning to one-year immutable
