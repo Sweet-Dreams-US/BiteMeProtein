@@ -7,7 +7,7 @@ import crypto from "crypto";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // GET — List all catalog items
-export async function GET() {
+export async function GET(req?: NextRequest) {
   try {
     const squareClient = getSquareClient();
     const SQUARE_LOCATION_ID = getLocationId();
@@ -28,7 +28,11 @@ export async function GET() {
     }
 
     const inventoryCounts: Record<string, string> = {};
-    if (variationIds.length > 0) {
+    // Live stock counts are opt-in (?inventory=1). Nothing on the storefront
+    // or admin displays them, and the extra Square round trip added ~2s to
+    // shop loads, so the default response skips it.
+    const wantInventory = req?.nextUrl.searchParams.get("inventory") === "1";
+    if (wantInventory && variationIds.length > 0) {
       try {
         // batchGetCounts returns a PROMISE of a pager. It must be awaited: the
         // old code iterated the un-awaited promise (which throws, silently
