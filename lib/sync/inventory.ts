@@ -56,7 +56,10 @@ export async function backfillInventory(): Promise<SyncResult> {
   for (let i = 0; i < ids.length; i += 100) {
     const batch = ids.slice(i, i + 100);
     try {
-      const iterable = (client.inventory as any).batchGetCounts({
+      // Must be awaited: batchGetCounts returns a Promise of a pager. Iterating
+      // the bare promise throws and leaves the real request unattended, so a
+      // Square timeout later crashes the function as an unhandled rejection.
+      const iterable = await (client.inventory as any).batchGetCounts({
         catalogObjectIds: batch,
         locationIds: [locationId],
       });
