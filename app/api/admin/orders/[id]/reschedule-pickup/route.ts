@@ -163,7 +163,8 @@ export async function POST(
       });
     }
 
-    // Fire-and-forget customer email. Pull email + total from order if
+    // Customer email (awaited: a serverless function can be frozen once the
+    // response is sent, which drops un-awaited sends). Pull email + total from order if
     // reservation didn't capture it (older reservations may have null).
     let customerEmail: string | null = reservation.customer_email;
     let customerName: string | null = reservation.customer_name;
@@ -184,7 +185,7 @@ export async function POST(
 
     if (customerEmail) {
       const origin = process.env.NEXT_PUBLIC_SITE_ORIGIN?.trim() || "https://bitemeprotein.com";
-      sendPickupRescheduled({
+      await sendPickupRescheduled({
         orderId,
         shortId: orderId.slice(-6).toUpperCase(),
         buyerEmail: customerEmail,

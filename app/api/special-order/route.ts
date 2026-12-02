@@ -8,14 +8,14 @@ import { priceCart, cartToText, money } from "@/lib/thanksgiving";
  *
  * Replaces the prior mailto: flow on /order. Persists the request to
  * special_orders table FIRST (so we never lose a request, even if the
- * Resend send fails), then fires a branded admin notification email
- * fire-and-forget.
+ * Resend send fails), then sends a branded admin notification email
+ * (awaited, so the serverless function isn't frozen before it goes out).
  *
  * Two failure modes are intentionally different:
  *   - Persist fails  → return 500. Customer sees an error, can retry.
- *   - Email fails    → still return 200. Row is in the DB; admin can
- *                      see it in /admin/special-orders. We log the
- *                      email failure for follow-up.
+ *   - Email fails    → still return 200. The row is in the special_orders
+ *                      table and the failure is logged to error_logs
+ *                      (/admin/errors) for follow-up.
  *
  * Public endpoint, no auth required.
  */
@@ -97,6 +97,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
 
+    // Spam bots (seen since early Nov) submit the catering/event forms with
+    // dateNeeded "1970-05-31" and random-letter names. No real customer picks a
+    // date decades in the past. Accept silently (so the bot doesn't retry) but
+    // don't save or email it: now that notification emails reliably send,
+    // letting these through would bury Haley's inbox in junk.
+    if (typeof body.dateNeeded === "string" && /^(19\d{2}|200\d)-/.test(body.dateNeeded.trim())) {
+      return NextResponse.json({ success: true, requestId: "ignored" });
+    }
+
     // Thanksgiving pre-orders: re-price the cart from lib/thanksgiving.ts so
     // the stored total never depends on a number sent from the browser, and
     // swap the raw cart for a readable summary the bakery can act on.
@@ -144,27 +153,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Couldn't save your request. Please try again or call us." }, { status: 500 });
     }
 
-    // Email is best-effort. The request is already persisted, so a Resend
-    // outage doesn't lose customer intent. Fire-and-forget pattern matches
-    // lib/notifications.ts for the order-confirmation flow.
+    // Email is best-effort: the request is already persisted, so a Resend
+    // outage doesn't lose customer intent and never turns into an error for
+    // the customer. But it MUST be awaited. On Vercel a function can be frozen
+    // or killed the moment the response is sent, so an un-awaited fetch often
+    // never leaves the building and Haley is never told about the order.
     const apiKey = process.env.RESEND_API_KEY?.trim();
     const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || "haley@bitemeprotein.com";
     const fromEmail = process.env.RESEND_FROM_EMAIL?.trim() || "orders@bitemeprotein.com";
     if (apiKey) {
-      fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: `Bite Me <${fromEmail}>`,
-          to: [adminEmail],
-          reply_to: body.email,
-          subject:
-            body.orderType === "thanksgiving"
-              ? `🦃 Thanksgiving preorder: ${body.name} — ${money((details.total as number) ?? 0)}`
-              : `🎂 Special order: ${body.name} — ${body.orderType}`,
-          html: adminEmailHtml(body, inserted.id, emailDetails),
-        }),
-      }).then(async (res) => {
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            from: `Bite Me <${fromEmail}>`,
+            to: [adminEmail],
+            reply_to: body.email,
+            subject:
+              body.orderType === "thanksgiving"
+                ? `🦃 Thanksgiving preorder: ${body.name} — ${money((details.total as number) ?? 0)}`
+                : `🎂 Special order: ${body.name} — ${body.orderType}`,
+            html: adminEmailHtml(body, inserted.id, emailDetails),
+          }),
+        });
         if (!res.ok) {
           const text = await res.text();
           await logError(`Resend ${res.status}: ${text}`, {
@@ -173,9 +186,9 @@ export async function POST(req: NextRequest) {
             context: { requestId: inserted.id, status: res.status },
           });
         }
-      }).catch(async (err) => {
+      } catch (err) {
         await logError(err, { path: "/api/special-order:resend", source: "api-route", context: { requestId: inserted.id } });
-      });
+      }
     } else {
       await logError("RESEND_API_KEY missing, special order email skipped", {
         path: "/api/special-order:POST",

@@ -2,8 +2,10 @@
  * Notification helpers — email Haley when orders come in.
  *
  * Uses Resend (RESEND_API_KEY already in Vercel env). Keep this minimal:
- * a single plain-HTML email, fire-and-forget so a notification outage
- * never blocks order completion.
+ * a single plain-HTML email. Never throws, so a notification outage can't
+ * break order completion. Callers MUST await it: on Vercel the function can
+ * be frozen as soon as the response is sent, which silently drops un-awaited
+ * sends (the cause of the "I'm not getting order emails" outage).
  */
 import { logError } from "@/lib/log-error";
 
@@ -183,8 +185,8 @@ function buildEmailHtml(data: OrderNotificationInput): string {
 
 /**
  * Send a new order notification to the admin (Haley).
- * Fire-and-forget: errors are logged but don't propagate so a
- * notification failure can't break order completion.
+ * Errors are logged but don't propagate so a notification failure can't
+ * break order completion. Await this before responding.
  */
 export async function notifyAdminOfOrder(data: OrderNotificationInput): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -208,6 +210,7 @@ export async function notifyAdminOfOrder(data: OrderNotificationInput): Promise<
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         from: `Bite Me Orders <${fromEmail}>`,
         to: [adminEmail],

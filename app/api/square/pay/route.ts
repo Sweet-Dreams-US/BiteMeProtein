@@ -342,11 +342,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Fire-and-forget discount redemption record. Only runs if the
-    // promo code validated above.
+    // Side effects (redemption record, loyalty, emails) run after payment has
+    // already succeeded, so none of them may fail the request. But they must be
+    // AWAITED before we respond: on Vercel the function can be frozen the moment
+    // the response is sent, which silently drops un-awaited work (this is how
+    // Haley stopped getting new-order emails). Each one catches its own errors.
+    const sideEffects: Promise<unknown>[] = [];
+
+    // Discount redemption record. Only runs if the promo code validated above.
     if (appliedDiscount) {
       const redemptionCtx = { orderId, discountCodeId: appliedDiscount.id };
-      recordRedemption({
+      sideEffects.push(recordRedemption({
         discountCodeId: appliedDiscount.id,
         squareOrderId: orderId,
         customerEmail: buyerEmail,
@@ -357,12 +363,12 @@ export async function POST(req: NextRequest) {
           source: "api-route",
           context: redemptionCtx,
         }),
-      );
+      ));
     }
 
-    // Fire-and-forget loyalty accrual (no-ops gracefully if no program configured)
+    // Loyalty accrual (no-ops gracefully if no program configured)
     if (buyerPhone) {
-      accumulatePointsForOrder({
+      sideEffects.push(accumulatePointsForOrder({
         phoneNumber: buyerPhone,
         orderId,
         locationId: SQUARE_LOCATION_ID,
@@ -372,12 +378,12 @@ export async function POST(req: NextRequest) {
           source: "api-route",
           context: { orderId, hasPhone: true },
         }),
-      );
+      ));
     }
 
-    // Fire-and-forget admin notification (doesn't block the response)
-    // If email fails, order still succeeds — data lives in Square + Supabase
-    notifyAdminOfOrder({
+    // Admin notification. If email fails, order still succeeds — data lives in
+    // Square + Supabase, and the failure is logged.
+    sideEffects.push(notifyAdminOfOrder({
       orderId,
       paymentId: payment?.id,
       totalCents: Number(totalCents),
@@ -410,13 +416,13 @@ export async function POST(req: NextRequest) {
         source: "api-route",
         context: { orderId },
       }),
-    );
+    ));
 
-    // Fire-and-forget customer confirmation email. sendOrderConfirmation
-    // is a no-op if buyerEmail is missing; failure is logged inside.
+    // Customer confirmation email. sendOrderConfirmation is a no-op if
+    // buyerEmail is missing; failure is logged inside.
     if (buyerEmail) {
       const origin = process.env.NEXT_PUBLIC_SITE_ORIGIN?.trim() || "https://bitemeprotein.com";
-      sendOrderConfirmation({
+      sideEffects.push(sendOrderConfirmation({
         orderId,
         shortId: orderId.slice(-6).toUpperCase(),
         buyerEmail,
@@ -441,8 +447,10 @@ export async function POST(req: NextRequest) {
           source: "api-route",
           context: { orderId },
         }),
-      );
+      ));
     }
+
+    await Promise.allSettled(sideEffects);
 
     return NextResponse.json({
       success: true,
