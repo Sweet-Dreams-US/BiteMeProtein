@@ -24,7 +24,10 @@ vi.mock("@/lib/square", () => ({
   }),
 }));
 
+import { NextRequest } from "next/server";
 import { GET } from "./route";
+
+const withInventory = () => new NextRequest("http://localhost/api/square/catalog?inventory=1");
 
 describe("GET /api/square/catalog — Square inventory call", () => {
   // Regression: batchGetCounts returns a Promise of a pager. The route used
@@ -34,7 +37,7 @@ describe("GET /api/square/catalog — Square inventory call", () => {
   it("still returns the catalog when the inventory request times out", async () => {
     batchGetCounts.mockRejectedValue(new Error("timeout"));
 
-    const res = await GET();
+    const res = await GET(withInventory());
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.items[0].variations[0].inventoryCount).toBe(0);
@@ -50,8 +53,15 @@ describe("GET /api/square/catalog — Square inventory call", () => {
       },
     });
 
-    const res = await GET();
+    const res = await GET(withInventory());
     const body = await res.json();
     expect(body.items[0].variations[0].inventoryCount).toBe(7);
+  });
+
+  it("skips the Square inventory call by default so shop loads stay fast", async () => {
+    batchGetCounts.mockClear();
+    const res = await GET(new NextRequest("http://localhost/api/square/catalog"));
+    expect(res.status).toBe(200);
+    expect(batchGetCounts).not.toHaveBeenCalled();
   });
 });
