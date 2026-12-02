@@ -164,10 +164,10 @@ export async function POST(
       );
     }
 
-    // Fire the "shipped" email — fire-and-forget per the codebase pattern.
-    // Lookup runs in parallel paths so a missing email doesn't block the
-    // label response.
-    void (async () => {
+    // Fire the "shipped" email. Awaited: a serverless function can be frozen
+    // once the response is sent, which would drop an un-awaited send. Errors
+    // are caught inside and never fail the label purchase.
+    await (async () => {
       try {
         const { data: orderRow } = await supabase
           .from("square_orders")

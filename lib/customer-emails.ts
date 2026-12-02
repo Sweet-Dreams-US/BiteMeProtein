@@ -2,9 +2,10 @@
  * Customer-facing transactional emails.
  *
  * Four templates — confirmation, preparing, shipped, delivered — all sent
- * via Resend (same provider as admin alerts). Each send is fire-and-forget:
- * errors log to /admin/errors but never propagate so a transient Resend
- * outage can't break a checkout or fulfillment save.
+ * via Resend (same provider as admin alerts). Errors log to /admin/errors but
+ * never propagate, so a transient Resend outage can't break a checkout or
+ * fulfillment save. Callers must still AWAIT the send: a serverless function
+ * can be frozen once the response goes out, silently dropping un-awaited work.
  *
  * Visual DNA matches lib/notifications.ts so customer and admin emails
  * look like they came from the same brand.
@@ -183,6 +184,7 @@ async function sendViaResend(input: SendInput): Promise<void> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         from: `Bite Me <${fromEmail}>`,
         to: [input.to],

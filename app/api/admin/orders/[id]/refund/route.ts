@@ -196,7 +196,8 @@ export async function POST(
         }, { onConflict: "id" });
       }
 
-      // Fire-and-forget branded refund email to the customer. Failures land
+      // Branded refund email to the customer (awaited so it isn't dropped when
+      // the function freezes after responding). Failures land
       // in error_logs but don't fail the admin request — the refund itself
       // already succeeded at Square.
       const { data: orderForEmail } = await supabase
@@ -224,7 +225,7 @@ export async function POST(
 
         if (buyerEmail) {
           const origin = process.env.NEXT_PUBLIC_SITE_ORIGIN?.trim() || "https://bitemeprotein.com";
-          sendOrderRefunded({
+          await sendOrderRefunded({
             orderId,
             shortId: orderId.slice(-6).toUpperCase(),
             buyerEmail,
