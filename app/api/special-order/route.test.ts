@@ -20,7 +20,7 @@ vi.mock("@supabase/supabase-js", () => ({
 import { POST } from "./route";
 import { logError } from "@/lib/log-error";
 
-function makeRequest() {
+function makeRequest(overrides: Record<string, unknown> = {}) {
   return new NextRequest("http://localhost/api/special-order", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,6 +30,7 @@ function makeRequest() {
       email: "test@example.com",
       orderType: "cake",
       details: { size: "8 inch" },
+      ...overrides,
     }),
   });
 }
@@ -86,5 +87,17 @@ describe("POST /api/special-order — admin notification email", () => {
 
     expect(res.status).toBe(200);
     expect(logError).toHaveBeenCalledTimes(1);
+  });
+
+  it("silently drops bot submissions dated 1970 without saving or emailing", async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await POST(
+      makeRequest({ orderType: "event", name: "Jlvp Qvhqb", dateNeeded: "1970-05-31", fulfillment: "delivery" }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

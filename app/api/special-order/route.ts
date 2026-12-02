@@ -97,6 +97,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
     }
 
+    // Spam bots (seen since early Nov) submit the catering/event forms with
+    // dateNeeded "1970-05-31" and random-letter names. No real customer picks a
+    // date decades in the past. Accept silently (so the bot doesn't retry) but
+    // don't save or email it: now that notification emails reliably send,
+    // letting these through would bury Haley's inbox in junk.
+    if (typeof body.dateNeeded === "string" && /^(19\d{2}|200\d)-/.test(body.dateNeeded.trim())) {
+      return NextResponse.json({ success: true, requestId: "ignored" });
+    }
+
     // Thanksgiving pre-orders: re-price the cart from lib/thanksgiving.ts so
     // the stored total never depends on a number sent from the browser, and
     // swap the raw cart for a readable summary the bakery can act on.
