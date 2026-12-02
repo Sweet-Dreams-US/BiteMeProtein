@@ -30,10 +30,16 @@ export async function GET() {
     const inventoryCounts: Record<string, string> = {};
     if (variationIds.length > 0) {
       try {
-        const invResult = squareClient.inventory.batchGetCounts({
-          catalogObjectIds: variationIds,
-          locationIds: [SQUARE_LOCATION_ID],
-        });
+        // batchGetCounts returns a PROMISE of a pager. It must be awaited: the
+        // old code iterated the un-awaited promise (which throws, silently
+        // swallowed below) and left the real request running with nothing
+        // attached to it. When Square later timed out, that became an
+        // unhandled rejection and Vercel killed the whole function, taking
+        // down whatever else was in flight (including order submissions).
+        const invResult = await squareClient.inventory.batchGetCounts(
+          { catalogObjectIds: variationIds, locationIds: [SQUARE_LOCATION_ID] },
+          { timeoutInSeconds: 4, maxRetries: 0 },
+        );
         for await (const count of invResult as any) {
           if (count.catalogObjectId && count.state === "IN_STOCK") {
             inventoryCounts[count.catalogObjectId] = count.quantity || "0";
